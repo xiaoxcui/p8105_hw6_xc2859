@@ -47,7 +47,7 @@ homicide_df =
 
 The cleaned dataset has `r nrow(homicide_df)` observations and `r ncol(homicide_df)` variables. These variables include the unique case identifier (`uid`), the reported date of each homicide, the city and state, geographical coordinates of the homicide location, case resolution status (`Resolved` or `Not resolved`), and victim information, including age, sex (`Male` or `Female`), race (`White` or `Black`), and first and last names. Female and White were set as the reference groups for sex and race, respectively, for subsequent logistic regression analysis. 
 
-**Fit a logistic regression**
+**Baltimore logistic regression**
 ```{r}
 baltimore_fit = 
   glm(
@@ -80,3 +80,34 @@ baltimore_fit |>
 
 In Baltimore, MD, after adjusting for victim age and race, homicides involving male victims had approximately 57.4% lower odds of being resolved compared with those involving female victims (adjusted OR = 0.426, 95% CI: 0.325-0.558). The 95% confidence interval excludes 1, indicating a statistically significant association between victim sex and homicide resolution. 
 
+**Fit models and create a dataframe for all cities**
+```{r}
+city_or_df =
+  homicide_df |>
+  nest(data = -city_state) |>
+  mutate(
+    models = map(
+      data,
+      \(df) glm(
+        homicide_status ~ victim_age + victim_sex + victim_race,
+        data = df,
+        family = binomial()
+      )
+    ),
+    results = map(models, broom::tidy)
+  ) |>
+  select(city_state, results) |>
+  unnest(results) |>
+  filter(term == "victim_sexMale") |>
+  mutate(
+    OR = exp(estimate),
+    CI_lower = exp(estimate - 1.96 * std.error),
+    CI_upper = exp(estimate + 1.96 * std.error)
+  ) |>
+  select(city_state, OR, CI_lower, CI_upper) |> 
+  arrange(OR)
+
+city_or_df
+```
+
+**Plot the adjusted ORs and 95% CIs for each city**
