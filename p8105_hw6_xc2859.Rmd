@@ -1,0 +1,49 @@
+---
+title: "p8105_hw6_xc2859"
+author: "Xiaoxue Cui"
+date: "2026-12-01"
+output: github_document
+---
+
+
+## Problem 1
+
+```{r, warning=FALSE, message=FALSE}
+library(tidyverse)
+set.seed(1)
+```
+
+**Import and clean the data**
+```{r}
+homicide_df = 
+  read.csv("data/homicide-data.csv", na = c(".", "NA", "")) |> 
+  janitor::clean_names() |> 
+  mutate(
+    city_state = str_c(city, ", ", state), 
+    homicide_status = factor(
+      if_else(
+        disposition == "Closed by arrest", 
+        "Resolved", 
+        "Not resolved"
+      ), 
+      levels = c("Not resolved", "Resolved")
+    ),
+    victim_age = as.numeric(victim_age)
+  ) |>
+  filter(
+    !city_state %in% c(
+      "Dallas, TX",
+      "Phoenix, AZ",
+      "Kansas City, MO",
+      "Tulsa, AL"
+    ),
+    victim_race %in% c("White", "Black")
+  ) |>
+  mutate(
+    victim_sex = fct_relevel(as.factor(victim_sex), "Female"),
+    victim_race = fct_relevel(as.factor(victim_race), "White")
+  )
+```
+
+The cleaned dataset has `r nrow(homicide_df)` observations and `r ncol(homicide_df)` variables. These variables include the unique case identifier (`uid`), the reported date of each homicide, the city and state, geographical coordinates of the homicide location, case resolution status (`Resolved` or `Not resolved`), and victim information, including age, sex (`Male` or `Female`), race (`White` or `Black`), and first and last names. Female and White were set as the reference groups for sex and race, respectively, for subsequent logistic regression analysis. 
+
