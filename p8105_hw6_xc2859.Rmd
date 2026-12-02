@@ -344,3 +344,26 @@ reg_model |>
 ```
 
 The regression model could explain approximately 69.7% of the variability in birthweight ($R^2$ = 0.6973, adjusted $R^2$ = 0.6969). After adjusting for other predictors, only maternal smoking was negatively associated with birthweight, and others were positively associated with birthweight. All predictors were statistically significant (p < 0.001). 
+
+**Plot model residuals against fitted values**
+```{r}
+birthweight |> 
+  modelr::add_predictions(reg_model) |> 
+  modelr::add_residuals(reg_model) |> 
+  ggplot(aes(x = pred, y = resid)) + 
+  geom_point(alpha = 0.5) + 
+  geom_hline(
+    yintercept = 0, 
+    linetype = "dashed", 
+    color = "red"
+  ) + 
+  labs(
+    title = "Residuals vs. fitted values", 
+    x = "Fitted Birthweight (g)", 
+    y = "Residuals (g)"
+  ) + 
+  theme_minimal()
+```
+
+Most observations have fitted birthweights between about 2000 and 4000 grams, which indicates that the model predicts birthweights within this range for the majority of infants. The residuals are generally scattered around zero without a clear systematic pattern. This suggests that the linear model provides a reasonable fit to the data and does not deviate severely from linearity. However, several large residuals are observed, particularly around lower fitted birthweight. Besides, the spread of residuals seems to be slightly different across fitted values but does not show an obvious funnel-shaped pattern. This may mean possible mild heteroscedasticity, but the evidence is not conclusive. 
+
