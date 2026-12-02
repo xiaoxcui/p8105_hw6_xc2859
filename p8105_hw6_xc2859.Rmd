@@ -132,7 +132,7 @@ city_or_df |>
   theme_minimal()
 ```
 
-In most cities, the adjusted ORs are below 1, which suggests that homicides involving male victims generally have lower odds of being resolved than those involving female victims after adjusting for age and race. However, the significance and magnitude of this association vary across cities. Only `Albuquerque, NM`, `Stockton, CA`, `Fresno, CA`, and `Nashville, TN` have estimated ORs above 1, but the corresponding 95% CIs include 1. `New York, NY` has the lowest estimated OR with a 95% CI entirely below 1, indicating a statistically significant association (adjusted OR: 0.262, 95% CI: 0.138-0.499). Overall, many cities show a statistically significant inverse association between male victim sex and homicide resolution, but the associations in other cities remain uncertain. 
+In most cities, the adjusted ORs are below 1, which suggests that homicides involving male victims generally have lower odds of being resolved than those involving female victims after adjusting for age and race. However, the significance and magnitude of this association vary across cities. Only `Albuquerque, NM`, `Stockton, CA`, `Fresno, CA`, and `Nashville, TN` have estimated ORs above 1, but the corresponding 95% CIs include 1, which suggests that the association is not statistically significant. `New York, NY` has the lowest estimated OR with a 95% CI entirely below 1, indicating a statistically significant association. Overall, many cities show a statistically significant inverse association between male victim sex and homicide resolution, but the associations in other cities remain uncertain. 
 
 
 ## Problem 2
@@ -192,7 +192,7 @@ r_squared_plot =
   geom_histogram(bins = 40) + 
   labs(
     title = "Bootstrap distribution of estimated r-squared", 
-    x = "estimated r-squared", 
+    x = "Estimated r-squared", 
     y = "Frequency"
   ) +
   theme_minimal()
@@ -203,7 +203,7 @@ beta_ratio_plot =
   geom_histogram(bins = 40) + 
   labs(
     title = "Bootstrap distribution of estimated coefficient ratio", 
-    x = "estimated beta1 / beta2", 
+    x = "Estimated beta1 / beta2", 
     y = "Frequency"
   ) + 
   theme_minimal()
@@ -294,7 +294,7 @@ birthweight |>
   knitr::kable()
 ```
 
-Missing data were assessed for all 20 variables, and no missing values were identified. Therefore, all observations were retained for subsequent regression analyses.
+The final dataset has `r nrow(birthweight)` observations and `r ncol(birthweight)` variables. Missing data were assessed for all 20 variables, and no missing values were identified. Therefore, all observations were retained for subsequent regression analyses.
 
 **Propose a regression model for birthweight** 
 
@@ -302,11 +302,7 @@ I would propose a multiple linear regression model with birthweight as the outco
 
 ```{r}
 reg_model =
-  lm(
-    bwt ~ bhead + blength + gaweeks +
-      delwt + smoken + babysex,
-    data = birthweight
-  )
+  lm(bwt ~ bhead + blength + gaweeks + delwt + smoken + babysex, data = birthweight)
 
 # Show the results
 ## Table of regression coefficients
@@ -343,7 +339,7 @@ reg_model |>
   )
 ```
 
-The regression model could explain approximately 69.7% of the variability in birthweight ($R^2$ = 0.6973, adjusted $R^2$ = 0.6969). After adjusting for other predictors, only maternal smoking was negatively associated with birthweight, and others were positively associated with birthweight. All predictors were statistically significant (p < 0.001). 
+The regression model could explain approximately 69.7% of the variability in birthweight ($R^2$ = 0.6973, adjusted $R^2$ = 0.6969). After adjusting for other predictors, only maternal smoking was negatively associated with birthweight, and others were positively associated with birthweight. All predictors were statistically significant associated with birthweight after adjusting for the other variables in the model (all p < 0.001). 
 
 **Plot model residuals against fitted values**
 ```{r}
@@ -367,3 +363,63 @@ birthweight |>
 
 Most observations have fitted birthweights between about 2000 and 4000 grams, which indicates that the model predicts birthweights within this range for the majority of infants. The residuals are generally scattered around zero without a clear systematic pattern. This suggests that the linear model provides a reasonable fit to the data and does not deviate severely from linearity. However, several large residuals are observed, particularly around lower fitted birthweight. Besides, the spread of residuals seems to be slightly different across fitted values but does not show an obvious funnel-shaped pattern. This may mean possible mild heteroscedasticity, but the evidence is not conclusive. 
 
+**Compare three regression models**
+```{r}
+# Model 1: my proposed regression model: 
+reg_model = 
+  lm(bwt ~ bhead + blength + gaweeks + delwt + smoken + babysex, data = birthweight)
+
+# Model 2: Use length at birth and gestational age as predictors (main effects only)
+main_model = 
+  lm(bwt ~ blength + gaweeks, data = birthweight)
+
+# Model 3: Use head circumference, length, sex, and all interactions
+interact_model = 
+  lm(bwt ~ bhead * blength * babysex, data = birthweight)
+
+
+# Generate cross-validation datasets
+set.seed(1)
+cv_df = 
+  crossv_mc(birthweight, 100) |> 
+  mutate(
+    train = map(train, as_tibble), 
+    test = map(test, as_tibble)
+  )
+
+# Fit the three models in each training dataset
+cv_df = 
+  cv_df |> 
+  mutate(
+    reg_model = map(train, \(df) lm(bwt ~ bhead + blength + gaweeks + delwt + smoken + babysex, data = df)), 
+    main_model = map(train, \(df) lm(bwt ~ blength + gaweeks, data = df)), 
+    interact_model = map(train, \(df) lm(bwt ~ bhead * blength * babysex, data = df))
+  ) |> 
+  mutate(
+    rmse_reg = map2_dbl(reg_model, test, rmse), 
+    rmse_main = map2_dbl(main_model, test, rmse), 
+    rmse_interact = map2_dbl(interact_model, test, rmse)
+  )
+
+# Plot the distribution of RMSE values for each model
+cv_df |> 
+  select(starts_with("rmse")) |> 
+  pivot_longer(
+    everything(),
+    names_to = "model", 
+    values_to = "rmse",
+    names_prefix = "rmse_") |> 
+  mutate(model = fct_inorder(model)) |> 
+  ggplot(aes(x = model, y = rmse)) + 
+  geom_violin() + 
+  labs(
+    title = "The distribution of RMSE values for each candidate model", 
+    x = "Model", 
+    y = "RMSE (g)"
+  ) + 
+  theme_minimal()
+```
+
+Based on the violin plot, the proposed model (Model 1) has the lowest cross-validated RMSE, followed closely by the interaction model (Model 2). The main-effects-only model (Model 3) has substantially higher prediction errors. The distribution of RMSE for the proposed and interaction models largely overlap, whereas the main-effects-only model demonstrates a wider spread toward higher RMSE values and indicates poorer predictive performance. 
+
+Considering model complexity and interpretability, I think the proposed model would offer the best balance among the three models. Although the interaction models includes more complex interaction terms, it does not largely improve prediction accuracy. The main-effects-only model is simpler but has larger prediction errors. Therefore, the proposed model would be better than the other two because it provides good predictive performance and maintains a relatively interpretable structure. 
