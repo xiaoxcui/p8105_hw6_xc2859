@@ -139,6 +139,7 @@ In most cities, the adjusted ORs are below 1, which suggests that homicides invo
 ```{r, warning=FALSE, message=FALSE}
 library(p8105.datasets)
 library(modelr)
+library(patchwork)
 set.seed(1)
 ```
 
@@ -183,3 +184,33 @@ bootstrap_results =
   select(.id, r_squared, beta_ratio)
 ```
 
+**Plot the distributions of two estimates**
+```{r, fig.width=9, fig.height=8}
+r_squared_plot = 
+  bootstrap_results |> 
+  ggplot(aes(x = r_squared)) + 
+  geom_histogram(bins = 40) + 
+  labs(
+    title = "Bootstrap distribution of estimated r-squared", 
+    x = "estimated r-squared", 
+    y = "Frequency"
+  ) +
+  theme_minimal()
+
+beta_ratio_plot = 
+  bootstrap_results |> 
+  ggplot(aes(x = beta_ratio)) + 
+  geom_histogram(bins = 40) + 
+  labs(
+    title = "Bootstrap distribution of estimated coefficient ratio", 
+    x = "estimated beta1 / beta2", 
+    y = "Frequency"
+  ) + 
+  theme_minimal()
+
+r_squared_plot / beta_ratio_plot
+```
+
+The distribution of r-squared is approximately symmetric and bell-shaped, centered around 0.942, with a relatively narrow spread. This indicates that the estimated r-squared is relatively stable across bootstrap samples. 
+
+However, for the beta ratio, the bootstrap distribution is a bit left-skewed. Most estimates are concentrated between approximately -200 and -150 and a longer tail extends toward more negative values. This suggests that the estimated coefficient ratio may be less stable across bootstrap samples. 
