@@ -10,7 +10,6 @@ output: github_document
 
 ```{r, warning=FALSE, message=FALSE}
 library(tidyverse)
-set.seed(1)
 ```
 
 **Import and clean the data**
@@ -134,3 +133,53 @@ city_or_df |>
 ```
 
 In most cities, the adjusted ORs are below 1, which suggests that homicides involving male victims generally have lower odds of being resolved than those involving female victims after adjusting for age and race. However, the significance and magnitude of this association vary across cities. Only `Albuquerque, NM`, `Stockton, CA`, `Fresno, CA`, and `Nashville, TN` have estimated ORs above 1, but the corresponding 95% CIs include 1. `New York, NY` has the lowest estimated OR with a 95% CI entirely below 1, indicating a statistically significant association (adjusted OR: 0.262, 95% CI: 0.138-0.499). Overall, many cities show a statistically significant inverse association between male victim sex and homicide resolution, but the associations in other cities remain uncertain. 
+
+
+## Problem 2
+```{r, warning=FALSE, message=FALSE}
+library(p8105.datasets)
+library(modelr)
+set.seed(1)
+```
+
+**Load and clean the data**
+```{r}
+data("weather_df")
+
+weather_analysis = 
+  weather_df |> 
+  drop_na(tmax, tmin, prcp)
+```
+
+The dataset contains `r nrow(weather_analysis)` observations and `r ncol(weather_analysis)` variables. The key variables are weather station `name`, `id`, record `date`, `prcp`, `tmin`, and `tmax`. 
+
+**Generate 5000 bootstrap samples and fit linear regression**
+```{r}
+bootstrap_results =
+  weather_analysis |>
+  modelr::bootstrap(n = 5000) |>
+  mutate(
+    models = map(
+      strap,
+      \(df) lm(tmax ~ tmin + prcp, data = df)
+    ),
+    r_squared = map_dbl(
+      models,
+      \(mod) broom::glance(mod)$r.squared
+    ),
+    coefs = map(models, broom::tidy)
+  ) |>
+  select(.id, r_squared, coefs) |>
+  unnest(coefs) |>
+  filter(term %in% c("tmin", "prcp")) |>
+  select(.id, r_squared, term, estimate) |>
+  pivot_wider(
+    names_from = term,
+    values_from = estimate
+  ) |>
+  mutate(
+    beta_ratio = tmin / prcp
+  ) |>
+  select(.id, r_squared, beta_ratio)
+```
+
