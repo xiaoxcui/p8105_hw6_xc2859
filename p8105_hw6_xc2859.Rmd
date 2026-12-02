@@ -214,3 +214,32 @@ r_squared_plot / beta_ratio_plot
 The distribution of r-squared is approximately symmetric and bell-shaped, centered around 0.942, with a relatively narrow spread. This indicates that the estimated r-squared is relatively stable across bootstrap samples. 
 
 However, for the beta ratio, the bootstrap distribution is a bit left-skewed. Most estimates are concentrated between approximately -200 and -150 and a longer tail extends toward more negative values. This suggests that the estimated coefficient ratio may be less stable across bootstrap samples. 
+
+**Calculate the 95% CIs** 
+```{r}
+bootstrap_results |>
+  pivot_longer(
+    cols = c(r_squared, beta_ratio),
+    names_to = "quantity",
+    values_to = "estimate"
+  ) |>
+  group_by(quantity) |>
+  summarize(
+    CI_lower = quantile(estimate, 0.025),
+    CI_upper = quantile(estimate, 0.975),
+    .groups = "drop"
+  ) |>
+  knitr::kable(
+    digits = 3,
+    col.names = c(
+      "Quantity",
+      "95% CI Lower",
+      "95% CI Upper"
+    ),
+    caption = "Bootstrap estimates and 95% confidence intervals."
+  )
+```
+
+The 95% CI for r-squared is (0.934, 0.947), which means that the model explains approximately 93.4%-94.7% of the variability in maximum temperature. The interval is relatively narrow, indicating a precise estimate of model fit. 
+
+The 95% CI for the coefficient ratio is (-274.795, -125.484). Since the entire interval is below 0, the coefficients for the minimum temperature and the precipitation  are estimated to have negative signs. The relatively wide interval also suggests great uncertainty in the estimated coefficient ratio. 
