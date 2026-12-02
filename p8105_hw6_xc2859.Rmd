@@ -296,3 +296,51 @@ birthweight |>
 
 Missing data were assessed for all 20 variables, and no missing values were identified. Therefore, all observations were retained for subsequent regression analyses.
 
+**Propose a regression model for birthweight** 
+
+I would propose a multiple linear regression model with birthweight as the outcome. The predictors were selected based on my assumption of their potential associations with birthweight. Head circumference (`bhead`) and birth length (`blength`) could reflect infant body size and may be related to birthweight. Gestational age (`gaweeks`) reflects duration of fetal development, which could also influence birthweight. Maternal weight (`delwt`) and maternal smoking during pregnancy (`smoken`) were considered as maternal and pregnancy-related factors associated with birthweight. Besides, there may be differences in birthweight between male and female infants, so infant sex (`babysex`) were also included in the model. 
+
+```{r}
+reg_model =
+  lm(
+    bwt ~ bhead + blength + gaweeks +
+      delwt + smoken + babysex,
+    data = birthweight
+  )
+
+# Show the results
+## Table of regression coefficients
+reg_model |>
+  broom::tidy() |>
+  mutate(
+    term = recode(
+      term,
+      `(Intercept)` = "Intercept",
+      bhead = "Head circumference",
+      blength = "Birth length",
+      gaweeks = "Gestational age",
+      delwt = "Maternal delivery weight",
+      smoken = "Maternal smoking",
+      babysexFemale = "Female vs. male"
+    ),
+    p.value = if_else(p.value < 0.001, "<0.001", sprintf("%.3f", p.value))
+  ) |>
+  select(term, estimate, std.error, p.value) |>
+  knitr::kable(
+    digits = 2,
+    col.names = c("Predictor", "Estimate", "Std. Error", "p-value"),
+    caption = "Regression coefficients for birthweight."
+  )
+
+## Table of model fit statistics (R-squared)
+reg_model |>
+  broom::glance() |>
+  select(r.squared, adj.r.squared) |>
+  knitr::kable(
+    digits = 4,
+    col.names = c("R-squared", "Adjusted R-squared"),
+    caption = "Model fit statistics for birthweight."
+  )
+```
+
+The regression model could explain approximately 69.7% of the variability in birthweight ($R^2$ = 0.6973, adjusted $R^2$ = 0.6969). After adjusting for other predictors, only maternal smoking was negatively associated with birthweight, and others were positively associated with birthweight. All predictors were statistically significant (p < 0.001). 
